@@ -1,0 +1,136 @@
+{
+  "type": "object",
+  "layout": "tabs",
+  "required": ["datasetMode", "apiKey", "sites"],
+  "allOf": [
+    {
+      "title": "Dataset",
+      "x-i18n-title": { "fr": "Jeu de données" },
+      "default": { "datasetMode": "create", "datasetTitle": "Comptages Eco-Visio" },
+      "oneOf": [
+        {
+          "title": "Dataset creation",
+          "x-i18n-title": { "fr": "Créer un jeu de données", "en": "Create a dataset" },
+          "properties": {
+            "datasetMode": { "type": "string", "const": "create", "title": "Action" },
+            "datasetTitle": {
+              "type": "string",
+              "title": "Title of the dataset to create",
+              "x-i18n-title": { "fr": "Titre du jeu de données à créer" },
+              "description": "The dataset is created on the first run, then the processing automatically switches to update mode.",
+              "x-i18n-description": { "fr": "Le jeu de données est créé lors de la première exécution, le traitement passe ensuite automatiquement en mode mise à jour." },
+              "default": "Comptages Eco-Visio"
+            }
+          }
+        },
+        {
+          "title": "Dataset update",
+          "x-i18n-title": { "fr": "Mettre à jour un jeu de données", "en": "Update a dataset" },
+          "required": ["dataset"],
+          "properties": {
+            "datasetMode": { "type": "string", "const": "update", "title": "Action" },
+            "dataset": {
+              "type": "object",
+              "title": "Existing dataset",
+              "x-i18n-title": { "fr": "Jeu de données existant" },
+              "layout": {
+                "getItems": {
+                  "url": "${context.dataFairUrl}/api/v1/datasets?select=id,title&size=50&${context.ownerFilter}&raw=true",
+                  "qSearchParam": "q",
+                  "itemsResults": "data.results",
+                  "itemTitle": "item.title",
+                  "itemKey": "item.id"
+                }
+              },
+              "properties": {
+                "id": { "type": "string", "title": "Identifier", "x-i18n-title": { "fr": "Identifiant" } },
+                "title": { "type": "string", "title": "Title", "x-i18n-title": { "fr": "Titre" } }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "Eco-Visio",
+      "properties": {
+        "apiKey": {
+          "type": "string",
+          "title": "API key",
+          "x-i18n-title": { "fr": "Clé d'API Eco-Visio" },
+          "description": "APIEvo key created in the Eco-Visio account (Expert subscription or API add-on). It is stored encrypted and never returned to the browser.",
+          "x-i18n-description": { "fr": "Clé APIEvo créée dans le compte Eco-Visio (abonnement Expert ou add-on API). Elle est stockée chiffrée et n'est jamais renvoyée au navigateur." },
+          "layout": {
+            "props": {
+              "type": "password",
+              "autocomplete": "suppress"
+            }
+          }
+        },
+        "sites": {
+          "type": "array",
+          "title": "Counting site identifiers",
+          "x-i18n-title": { "fr": "Identifiants des sites de comptage" },
+          "description": "Identifiers of the counting sites to import, as shown in Eco-Visio. One line is produced per counter and per interval.",
+          "x-i18n-description": { "fr": "Identifiants des sites de comptage à importer, visibles dans Eco-Visio. Une ligne est produite par compteur et par intervalle." },
+          "minItems": 1,
+          "items": { "type": "integer" }
+        }
+      }
+    },
+    {
+      "title": "Period and step",
+      "x-i18n-title": { "fr": "Période et pas de temps" },
+      "properties": {
+        "step": {
+          "type": "string",
+          "title": "Data step",
+          "x-i18n-title": { "fr": "Pas de temps" },
+          "description": "Interval of the imported count data.",
+          "x-i18n-description": { "fr": "Intervalle des comptages importés." },
+          "default": "hour",
+          "oneOf": [
+            { "const": "15m", "title": "15 minutes" },
+            { "const": "hour", "title": "Hourly", "x-i18n-title": { "fr": "Horaire" } },
+            { "const": "day", "title": "Daily", "x-i18n-title": { "fr": "Journalier" } },
+            { "const": "week", "title": "Weekly", "x-i18n-title": { "fr": "Hebdomadaire" } },
+            { "const": "month", "title": "Monthly", "x-i18n-title": { "fr": "Mensuel" } }
+          ]
+        },
+        "begin": {
+          "type": "string",
+          "title": "Start date",
+          "x-i18n-title": { "fr": "Date de début" },
+          "description": "First date to import, empty to use the rolling window. Set it once to backfill the history.",
+          "x-i18n-description": { "fr": "Première date à importer, vide pour utiliser la fenêtre glissante. À renseigner une fois pour importer l'historique." },
+          "format": "date"
+        },
+        "end": {
+          "type": "string",
+          "title": "End date",
+          "x-i18n-title": { "fr": "Date de fin" },
+          "description": "Last date to import, empty to import up to now.",
+          "x-i18n-description": { "fr": "Dernière date à importer, vide pour importer jusqu'à maintenant." },
+          "format": "date"
+        },
+        "windowDays": {
+          "type": "integer",
+          "title": "Rolling window (days)",
+          "x-i18n-title": { "fr": "Fenêtre glissante (jours)" },
+          "description": "Days imported before the end date when no start date is set. Late measures are updated, not duplicated.",
+          "x-i18n-description": { "fr": "Nombre de jours importés avant la date de fin quand aucune date de début n'est renseignée. Les mesures arrivées en retard sont mises à jour, pas dupliquées." },
+          "default": 3,
+          "minimum": 1
+        },
+        "complete": {
+          "type": "boolean",
+          "title": "Fill data holes",
+          "x-i18n-title": { "fr": "Combler les trous de données" },
+          "description": "Add a line with an empty count for the intervals without any measure.",
+          "x-i18n-description": { "fr": "Ajoute une ligne avec un comptage vide pour les intervalles sans aucune mesure." },
+          "default": false
+        }
+      }
+    }
+  ]
+}
